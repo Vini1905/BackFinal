@@ -1,0 +1,408 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Empresa {
+  id                 BigInt                  @id @default(autoincrement())
+  nome_fantasia      String
+  razao_social       String?
+  cnpj               String?                 @unique
+  descricao          String?                 @db.Text
+  logo_url           String?                 @db.LongText
+  banner_url         String?                 @db.LongText
+  primary_color      String?                 @default("#ea580c")
+  ativo              Boolean                 @default(true)
+  criado_em          DateTime                @default(now())
+  plano_id           BigInt?
+  validade_plano     DateTime?
+  em_trial           Boolean                 @default(false)
+  atualizado_em      DateTime                @updatedAt
+  agendamentos_rec   AgendamentoRecorrente[]
+  anuncios           Anuncio[]
+  bloqueios          BloqueioRecurso[]
+  categorias_recurso CategoriaRecurso[]
+  plano              Plano?                  @relation(fields: [plano_id], references: [id])
+  historico_reservas HistoricoReserva[]
+  locais             Local[]
+  logs_auditoria     LogAuditoria[]
+  notificacoes       Notificacao[]
+  recursos           Recurso[]
+  salas              Sala[]
+  reservas           Reserva[]
+  membros            UsuarioEmpresa[]
+
+  @@index([plano_id], map: "empresas_plano_id_fkey")
+  @@map("empresas")
+}
+
+model Anuncio {
+  id            BigInt   @id @default(autoincrement())
+  empresa_id    BigInt
+  titulo        String
+  conteudo      String   @db.Text
+  cor_fundo     String?  @default("#ea580c")
+  cor_texto     String?  @default("#ffffff")
+  fixado        Boolean  @default(false)
+  imagem_url    String?
+  criado_em     DateTime @default(now())
+  atualizado_em DateTime @updatedAt
+  empresa       Empresa  @relation(fields: [empresa_id], references: [id])
+
+  @@index([empresa_id], map: "anuncios_empresa_id_fkey")
+  @@map("anuncios")
+}
+
+model Plano {
+  id                  BigInt    @id @default(autoincrement())
+  nome                String
+  descricao           String?   @db.Text
+  preco               Decimal   @db.Decimal(10, 2)
+  permite_recorrencia Boolean   @default(false)
+  permite_dashboard   Boolean   @default(false)
+  limite_usuarios     Int       @default(10)
+  limite_recursos     Int       @default(5)
+  dias_validade       Int?
+  dias_trial          Int       @default(0)
+  visivel_usuarios    Boolean   @default(true)
+  ativo               Boolean   @default(true)
+  criado_em           DateTime  @default(now())
+  atualizado_em       DateTime  @updatedAt
+  empresas            Empresa[]
+
+  @@map("planos")
+}
+
+model Usuario {
+  id                        BigInt                  @id @default(autoincrement())
+  email                     String                  @unique
+  nome                      String
+  senha_hash                String
+  telefone                  String?
+  departamento              String?
+  perfil                    PerfilUsuario           @default(usuario)
+  ativo                     Boolean                 @default(true)
+  criado_em                 DateTime                @default(now())
+  atualizado_em             DateTime                @updatedAt
+  organizacao_ativa_id      BigInt?
+  avatar_url                String?                 @db.LongText
+  email_notifications       Boolean                 @default(true)
+  google_calendar_connected Boolean                 @default(false)
+  google_calendar_id        String?
+  sms_notifications         Boolean                 @default(false)
+  agendamentos_rec          AgendamentoRecorrente[]
+  historico                 HistoricoReserva[]
+  logs_auditoria            LogAuditoria[]
+  notificacoes              Notificacao[]
+  reservas_aprov            Reserva[]               @relation("UsuarioAprovaReserva")
+  reservas_feitas           Reserva[]               @relation("UsuarioFazReserva")
+  vinculos                  UsuarioEmpresa[]
+
+  @@map("usuarios")
+}
+
+model UsuarioEmpresa {
+  usuario_id BigInt
+  empresa_id BigInt
+  cargo      CargoEmpresa @default(member)
+  criado_em  DateTime     @default(now())
+  empresa    Empresa      @relation(fields: [empresa_id], references: [id])
+  usuario    Usuario      @relation(fields: [usuario_id], references: [id])
+
+  @@id([usuario_id, empresa_id])
+  @@index([empresa_id], map: "usuario_empresas_empresa_id_fkey")
+  @@map("usuario_empresas")
+}
+
+model CategoriaRecurso {
+  id         Int       @id @default(autoincrement())
+  empresa_id BigInt
+  nome       String
+  descricao  String?   @db.Text
+  icone      String?
+  ativo      Boolean   @default(true)
+  empresa    Empresa   @relation(fields: [empresa_id], references: [id])
+  recursos   Recurso[]
+
+  @@index([empresa_id], map: "categorias_recurso_empresa_id_fkey")
+  @@map("categorias_recurso")
+}
+
+model Local {
+  id         Int       @id @default(autoincrement())
+  empresa_id BigInt
+  nome       String
+  bloco      String?
+  andar      Int?      @db.SmallInt
+  capacidade Int?      @db.SmallInt
+  descricao  String?   @db.Text
+  empresa    Empresa   @relation(fields: [empresa_id], references: [id])
+  recursos   Recurso[]
+  salas      Sala[]
+
+  @@index([empresa_id], map: "locais_empresa_id_fkey")
+  @@map("locais")
+}
+
+model Recurso {
+  id                BigInt                  @id @default(autoincrement())
+  empresa_id        BigInt
+  categoria_id      Int
+  local_id          Int
+  codigo_patrimonio String
+  nome              String
+  descricao         String?                 @db.Text
+  status            StatusRecurso           @default(disponivel)
+  requer_aprovacao  Boolean                 @default(false)
+  max_duracao_horas Int?                    @db.SmallInt
+  imagem_url        String?                 @db.LongText
+  ativo             Boolean                 @default(true)
+  criado_em         DateTime                @default(now())
+  google_meet_url   String?
+  agendamentos_rec  AgendamentoRecorrente[]
+  bloqueios         BloqueioRecurso[]
+  categoria         CategoriaRecurso        @relation(fields: [categoria_id], references: [id])
+  empresa           Empresa                 @relation(fields: [empresa_id], references: [id])
+  local             Local                   @relation(fields: [local_id], references: [id])
+  usado_em_reservas ReservaRecurso[]
+  reservas          Reserva[]
+
+  @@index([categoria_id], map: "recursos_categoria_id_fkey")
+  @@index([empresa_id], map: "recursos_empresa_id_fkey")
+  @@index([local_id], map: "recursos_local_id_fkey")
+  @@map("recursos")
+}
+
+model Sala {
+  id                BigInt    @id @default(autoincrement())
+  empresa_id        BigInt
+  local_id          Int?
+  nome              String
+  descricao         String?   @db.Text
+  capacidade        Int?      @db.SmallInt
+  tipo              String    @default("physical") // physical or virtual
+  status            StatusRecurso @default(disponivel)
+  requer_aprovacao  Boolean   @default(false)
+  imagem_url        String?   @db.LongText
+  google_meet_url   String?
+  ativo             Boolean   @default(true)
+  criado_em         DateTime  @default(now())
+  atualizado_em     DateTime  @updatedAt
+
+  empresa           Empresa   @relation(fields: [empresa_id], references: [id])
+  local             Local?    @relation(fields: [local_id], references: [id])
+  reservas          Reserva[]
+  agendamentos_rec  AgendamentoRecorrente[]
+  bloqueios         BloqueioRecurso[]
+
+  @@map("salas")
+}
+
+model AgendamentoRecorrente {
+  id                   BigInt     @id @default(autoincrement())
+  empresa_id           BigInt
+  usuario_id           BigInt
+  recurso_id           BigInt?
+  sala_id              BigInt?
+  titulo               String
+  frequencia           Frequencia
+  dias_semana          String?    @db.LongText
+  hora_inicio          DateTime   @db.Time(0)
+  hora_fim             DateTime   @db.Time(0)
+  data_inicio_vigencia DateTime   @db.Date
+  data_fim_vigencia    DateTime?  @db.Date
+  ativo                Boolean    @default(true)
+  criado_em            DateTime   @default(now())
+  empresa              Empresa    @relation(fields: [empresa_id], references: [id])
+  recurso              Recurso?   @relation(fields: [recurso_id], references: [id])
+  sala                 Sala?      @relation(fields: [sala_id], references: [id])
+  usuario              Usuario    @relation(fields: [usuario_id], references: [id])
+  reservas             Reserva[]
+
+  @@index([empresa_id], map: "agendamentos_recorrentes_empresa_id_fkey")
+  @@index([recurso_id], map: "agendamentos_recorrentes_recurso_id_fkey")
+  @@index([usuario_id], map: "agendamentos_recorrentes_usuario_id_fkey")
+  @@map("agendamentos_recorrentes")
+}
+
+model Reserva {
+  id                  BigInt                 @id @default(autoincrement())
+  empresa_id          BigInt
+  usuario_id          BigInt
+  recurso_id          BigInt?
+  sala_id             BigInt?
+  aprovador_id        BigInt?
+  agendamento_id      BigInt?
+  titulo              String
+  descricao           String?                @db.Text
+  data_inicio         DateTime
+  data_fim            DateTime
+  status              StatusReserva          @default(pendente)
+  motivo_rejeicao     String?                @db.Text
+  recorrente          Boolean                @default(false)
+  criado_em           DateTime               @default(now())
+  atualizado_em       DateTime               @updatedAt
+  link_virtual        String?
+  historico           HistoricoReserva[]
+  notificacoes        Notificacao[]
+  recursos_adicionais ReservaRecurso[]
+  agendamento         AgendamentoRecorrente? @relation(fields: [agendamento_id], references: [id])
+  aprovador           Usuario?               @relation("UsuarioAprovaReserva", fields: [aprovador_id], references: [id])
+  empresa             Empresa                @relation(fields: [empresa_id], references: [id])
+  recurso             Recurso?               @relation(fields: [recurso_id], references: [id])
+  sala                Sala?                  @relation(fields: [sala_id], references: [id])
+  usuario             Usuario                @relation("UsuarioFazReserva", fields: [usuario_id], references: [id])
+
+  @@index([agendamento_id], map: "reservas_agendamento_id_fkey")
+  @@index([aprovador_id], map: "reservas_aprovador_id_fkey")
+  @@index([empresa_id], map: "reservas_empresa_id_fkey")
+  @@index([recurso_id], map: "reservas_recurso_id_fkey")
+  @@index([usuario_id], map: "reservas_usuario_id_fkey")
+  @@map("reservas")
+}
+
+model Notificacao {
+  id         BigInt           @id @default(autoincrement())
+  empresa_id BigInt
+  usuario_id BigInt
+  reserva_id BigInt?
+  tipo       TipoNotificacao
+  canal      CanalNotificacao
+  mensagem   String           @db.Text
+  lida       Boolean          @default(false)
+  enviada_em DateTime?
+  criado_em  DateTime         @default(now())
+  empresa    Empresa          @relation(fields: [empresa_id], references: [id])
+  reserva    Reserva?         @relation(fields: [reserva_id], references: [id])
+  usuario    Usuario          @relation(fields: [usuario_id], references: [id])
+
+  @@index([empresa_id], map: "notificacoes_empresa_id_fkey")
+  @@index([reserva_id], map: "notificacoes_reserva_id_fkey")
+  @@index([usuario_id], map: "notificacoes_usuario_id_fkey")
+  @@map("notificacoes")
+}
+
+model HistoricoReserva {
+  id              BigInt        @id @default(autoincrement())
+  empresa_id      BigInt
+  reserva_id      BigInt
+  usuario_id      BigInt
+  acao            AcaoHistorico
+  status_anterior String?
+  status_novo     String?
+  detalhes_json   Json?
+  ip_origem       String?
+  criado_em       DateTime      @default(now())
+  empresa         Empresa       @relation(fields: [empresa_id], references: [id])
+  reserva         Reserva       @relation(fields: [reserva_id], references: [id])
+  usuario         Usuario       @relation(fields: [usuario_id], references: [id])
+
+  @@index([empresa_id], map: "historico_reservas_empresa_id_fkey")
+  @@index([reserva_id], map: "historico_reservas_reserva_id_fkey")
+  @@index([usuario_id], map: "historico_reservas_usuario_id_fkey")
+  @@map("historico_reservas")
+}
+
+model LogAuditoria {
+  id          BigInt   @id @default(autoincrement())
+  empresa_id  BigInt?
+  usuario_id  BigInt?
+  acao        String
+  entidade    String?
+  entidade_id String?
+  detalhes    Json?
+  criado_em   DateTime @default(now())
+  empresa     Empresa? @relation(fields: [empresa_id], references: [id])
+  usuario     Usuario? @relation(fields: [usuario_id], references: [id])
+
+  @@index([empresa_id], map: "logs_auditoria_empresa_id_fkey")
+  @@index([usuario_id], map: "logs_auditoria_usuario_id_fkey")
+  @@map("logs_auditoria")
+}
+
+model ReservaRecurso {
+  reserva_id BigInt
+  recurso_id BigInt
+  recurso    Recurso @relation(fields: [recurso_id], references: [id], onDelete: Cascade)
+  reserva    Reserva @relation(fields: [reserva_id], references: [id], onDelete: Cascade)
+
+  @@id([reserva_id, recurso_id])
+  @@index([recurso_id], map: "reserva_recursos_recurso_id_fkey")
+  @@map("reserva_recursos")
+}
+
+model BloqueioRecurso {
+  id          BigInt   @id @default(autoincrement())
+  recurso_id  BigInt?
+  sala_id     BigInt?
+  empresa_id  BigInt
+  data_inicio DateTime
+  data_fim    DateTime
+  motivo      String   @db.Text
+  criado_em   DateTime @default(now())
+  empresa     Empresa  @relation(fields: [empresa_id], references: [id])
+  recurso     Recurso? @relation(fields: [recurso_id], references: [id])
+  sala        Sala?    @relation(fields: [sala_id], references: [id])
+
+  @@index([recurso_id, data_inicio, data_fim])
+  @@index([empresa_id], map: "bloqueios_recursos_empresa_id_fkey")
+  @@map("bloqueios_recursos")
+}
+
+enum PerfilUsuario {
+  admin
+  gestor
+  usuario
+}
+
+enum StatusRecurso {
+  disponivel
+  reservado
+  manutencao
+}
+
+enum Frequencia {
+  diario
+  semanal
+  quinzenal
+  mensal
+}
+
+enum StatusReserva {
+  pendente
+  aprovada
+  rejeitada
+  cancelada
+  concluida
+}
+
+enum TipoNotificacao {
+  confirmacao
+  lembrete
+  cancelamento
+  aprovacao
+}
+
+enum CanalNotificacao {
+  email
+  push
+  sms
+}
+
+enum AcaoHistorico {
+  criou
+  editou
+  aprovou
+  rejeitou
+  cancelou
+}
+
+enum CargoEmpresa {
+  owner
+  admin
+  member
+}
