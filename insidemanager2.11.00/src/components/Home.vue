@@ -17,7 +17,7 @@
       <Card 
         v-for="(card, i) in mainCards" 
         :key="i"
-        :class="cn('p-8 border-none transition-all hover:scale-[1.02] cursor-pointer group relative overflow-hidden h-full', card.bg)"
+        :className="cn('p-8 border-none transition-all hover:scale-[1.02] cursor-pointer group relative overflow-hidden h-full shadow-[0px_4px_8px_0px_rgba(0,0,0,0.1),0px_2px_4px_0px_rgba(0,0,0,0.06)]', card.bg)"
         @click="onNavigate(card.page)"
       >
         <div class="relative z-10">
@@ -32,7 +32,7 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-      <Card class="p-8 border-none shadow-lg dark:bg-gray-900">
+      <Card :className="'p-8 border-none shadow-[0px_4px_8px_0px_rgba(0,0,0,0.1),0px_2px_4px_0px_rgba(0,0,0,0.06)] dark:bg-gray-900'">
         <div class="flex items-center justify-between mb-8">
           <h3 class="text-xl font-bold dark:text-white">Destaques do Sistema</h3>
           <div class="p-2 bg-gray-50 dark:bg-gray-800 rounded-lg">
@@ -52,25 +52,25 @@
         </div>
       </Card>
 
-      <Card class="p-8 border-none shadow-lg bg-gray-900 text-white relative overflow-hidden">
+      <Card :className="'p-8 border-none shadow-[0px_4px_8px_0px_rgba(0,0,0,0.1),0px_2px_4px_0px_rgba(0,0,0,0.06)] bg-white dark:bg-gray-900 text-gray-900 dark:text-white relative overflow-hidden border border-gray-100 dark:border-gray-800'">
         <div class="relative z-10">
           <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
             <Info :size="20" class="text-orange-500" /> Dica de Produtividade
           </h3>
           <div class="space-y-6">
-            <p class="text-gray-400 leading-relaxed italic">
+            <p class="text-gray-500 dark:text-gray-400 leading-relaxed italic">
               "Ambientes organizados e recursos adequados aumentam em até 40% a eficiência das reuniões corporativas."
             </p>
-            <div class="p-6 bg-white/5 rounded-2xl border border-white/10">
-              <h4 class="font-bold mb-2 text-orange-500">Você sabia?</h4>
-              <p class="text-sm text-gray-300">
+            <div class="p-6 bg-gray-50 dark:bg-white/5 rounded-2xl border border-gray-100 dark:border-white/10">
+              <h4 class="font-bold mb-2 text-orange-600">Você sabia?</h4>
+              <p class="text-sm text-gray-600 dark:text-gray-400">
                 Você pode reservar equipamentos específicos como projetores e kits de videoconferência diretamente ao escolher sua sala.
               </p>
             </div>
             <Button @click="onNavigate('rooms')" class="w-full">Explorar Salas</Button>
           </div>
         </div>
-        <div class="absolute top-0 right-0 w-64 h-64 bg-orange-600/10 rounded-full blur-[100px]" />
+        <div class="absolute top-0 right-0 w-64 h-64 bg-orange-600/5 rounded-full blur-[100px]" />
       </Card>
     </div>
   </div>
@@ -121,10 +121,10 @@ const mainCards = [
     desc: 'Visão geral de todas as atividades e estatísticas.', 
     icon: LayoutDashboard, 
     page: 'dashboard',
-    bg: 'bg-orange-600', 
-    iconBg: 'bg-white/20 dark:bg-white/10', 
-    iconColor: 'text-white', 
-    textColor: 'text-white', 
+    bg: 'bg-white dark:bg-gray-900', 
+    iconBg: 'bg-orange-50 dark:bg-orange-900/20', 
+    iconColor: 'text-orange-600', 
+    textColor: 'text-gray-900 dark:text-white', 
   },
   { 
     title: 'Salas', 

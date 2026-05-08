@@ -1,11 +1,13 @@
 <template>
   <button 
+    v-bind="filteredAttrs"
     :type="type"
     :class="cn(
       'font-medium transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2', 
       variants[variant], 
       sizes[size],
-      className
+      className,
+      $attrs.class as string
     )"
     @click="$emit('click', $event)"
   >
@@ -14,7 +16,12 @@
 </template>
 
 <script setup lang="ts">
+import { useAttrs, computed } from 'vue';
 import { cn } from '@/src/lib/utils';
+
+defineOptions({
+  inheritAttrs: false
+});
 
 interface Props {
   className?: string;
@@ -28,6 +35,12 @@ const props = withDefaults(defineProps<Props>(), {
   size: 'default',
   className: '',
   type: 'button'
+});
+
+const attrs = useAttrs();
+const filteredAttrs = computed(() => {
+  const { class: _, ...rest } = attrs;
+  return rest;
 });
 
 defineEmits(['click']);

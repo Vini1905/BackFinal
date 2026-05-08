@@ -55,7 +55,7 @@
             </button>
 
             <button 
-              @click="currentPage = 'organizations'"
+              @click="openJoinCreateOrg"
               class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center text-gray-400 hover:text-orange-600 hover:border-orange-600 transition-all"
               title="Nova Organização"
             >
@@ -375,6 +375,13 @@ const navigateToNotifications = () => {
   showNotificationHistory.value = false;
 };
 const authView = ref<'landing' | 'login'>('landing');
+
+const openJoinCreateOrg = () => {
+  currentPage.value = 'organizations';
+  setTimeout(() => {
+    window.dispatchEvent(new CustomEvent('app:open_join_create_org'));
+  }, 100); // Allow time for the component to mount
+};
 const meetingId = ref<string | null>(null);
 
 // Detecta se estamos em uma página de reunião pública

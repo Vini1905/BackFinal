@@ -446,7 +446,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue';
+import { ref, onMounted, computed, watch, onUnmounted } from 'vue';
 import { Building2, Users, Plus, Copy, Check, UserMinus, Shield, Layout, ArrowLeft, Upload, X, Search, Loader2 } from 'lucide-vue-next';
 import { api } from '@/src/services/api';
 import { cn } from '@/src/lib/utils';
@@ -535,7 +535,16 @@ const availableTabs = computed(() => {
 
 onMounted(() => {
   fetchMyOrg();
+  window.addEventListener('app:open_join_create_org', handleOpenJoinCreate);
 });
+
+onUnmounted(() => {
+  window.removeEventListener('app:open_join_create_org', handleOpenJoinCreate);
+});
+
+const handleOpenJoinCreate = () => {
+  showJoinCreate.value = true;
+};
 
 const fetchMyOrg = async () => {
   loading.value = true;
@@ -550,7 +559,7 @@ const fetchMyOrg = async () => {
         logo_url: org.logo_url || '',
         banner_url: org.banner_url || ''
       };
-      await fetchMembers();
+      await fetchMembers(true);
     }
   } catch (err) {
     console.error('Erro ao buscar organização:', err);
@@ -643,7 +652,10 @@ const fetchMembers = async (reset = false) => {
     if (reset) {
       members.value = data;
     } else {
-      members.value = [...members.value, ...data];
+      // Prevent duplicates by checking IDs
+      const existingIds = new Set(members.value.map(m => m.id));
+      const newData = data.filter((m: any) => !existingIds.has(m.id));
+      members.value = [...members.value, ...newData];
     }
     
     membersTotalPages.value = response.totalPages || 1;
@@ -742,7 +754,7 @@ const handleJoin = async () => {
     };
     props.onUpdateUser(updatedUser);
     
-    await fetchMembers();
+    await fetchMembers(true);
     showJoinCreate.value = false;
     alert('Você entrou na organização com sucesso!');
   } catch (err: any) {

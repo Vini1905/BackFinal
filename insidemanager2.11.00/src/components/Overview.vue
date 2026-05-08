@@ -101,7 +101,7 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
         <!-- Next Meeting -->
-        <Card class="p-8 bg-orange-600 text-white border-none relative overflow-hidden h-full">
+        <Card class="p-8 white dark:bg-gray-700 rounded-xl shadow-sm group-hover:bg-orange-600 group-hover:text-white transition-all">
           <div class="relative z-10">
             <h3 class="text-xl font-bold mb-6 flex items-center gap-2 text-black dark:text-white">
               <Clock :size="20" /> Próxima Reunião
